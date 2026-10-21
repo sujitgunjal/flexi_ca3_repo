@@ -1,3 +1,4 @@
+
 from litellm import completion
 
 from app.providers.config import (
@@ -12,7 +13,8 @@ def generate_with_cloud(
     model: str,
     prompt: str,
     history: list[dict] | None = None,
-) -> str:
+    timeout: float | None = None,
+) -> dict:
 
     messages = []
 
@@ -38,6 +40,20 @@ def generate_with_cloud(
         messages=messages,
         api_key=NVIDIA_API_KEY,
         api_base=NVIDIA_API_BASE,
+        # LiteLLM passes this to its underlying HTTP client, covering
+        # connection setup and response reads. Disable retries so this bound
+        # is not multiplied by retry backoff, and keep response parsing finite.
+        timeout=timeout,
+        num_retries=0,
+        stream=False,
     )
 
-    return response.choices[0].message.content
+    usage = getattr(response, "usage", None)
+    choice = response.choices[0]
+
+
+    return {
+        "response": choice.message.content or "",
+        "input_tokens": getattr(usage, "prompt_tokens", None),
+        "output_tokens": getattr(usage, "completion_tokens", None),
+    }

@@ -7,7 +7,7 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 OLLAMA_MODEL = os.getenv(
     "OLLAMA_MODEL",
-    "llama3.2:3b",
+    "llama3:8b",
 )
 
 OLLAMA_API_BASE = os.getenv(
@@ -31,3 +31,35 @@ NVIDIA_API_BASE = os.getenv(
     "NVIDIA_API_BASE",
     "https://integrate.api.nvidia.com/v1",
 )
+
+PROVIDER_TIMEOUT_SECONDS = float(
+    os.getenv("PROVIDER_TIMEOUT_SECONDS", "8")
+)
+
+# Local inference can take longer than the remote provider deadline, especially
+# when Ollama is loading a model. Keep it bounded without sharing the cloud SLA.
+OLLAMA_TIMEOUT_SECONDS = float(
+    os.getenv("OLLAMA_TIMEOUT_SECONDS", "30")
+)
+
+# Redis is an optional response cache. The application continues without it.
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+REDIS_DB = int(os.getenv("REDIS_DB", "0"))
+REDIS_TTL = int(os.getenv("REDIS_TTL", "3600"))
+# Minimum cosine similarity required before a cached answer can be reused.
+SEMANTIC_CACHE_THRESHOLD = float(os.getenv("SEMANTIC_CACHE_THRESHOLD", "0.86"))
+SEMANTIC_CACHE_MAX_CANDIDATES = int(os.getenv("SEMANTIC_CACHE_MAX_CANDIDATES", "200"))
+
+# Local embedding model used to rank conversation history.
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "nomic-embed-text:latest")
+CONTEXT_TOKEN_LIMITS = {
+    "low": int(os.getenv("CONTEXT_TOKEN_LIMIT_LOW", "80")),
+    "medium": int(os.getenv("CONTEXT_TOKEN_LIMIT_MEDIUM", "240")),
+    "high": int(os.getenv("CONTEXT_TOKEN_LIMIT_HIGH", "800")),
+}
+CONTEXT_MESSAGE_CAPS = {
+    "low": int(os.getenv("CONTEXT_MESSAGE_CAP_LOW", "2")),
+    "medium": int(os.getenv("CONTEXT_MESSAGE_CAP_MEDIUM", "4")),
+    "high": int(os.getenv("CONTEXT_MESSAGE_CAP_HIGH", "8")),
+}

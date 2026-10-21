@@ -1,25 +1,39 @@
 from app.orchestration.state import RequestState
+from app.quality.service import QualityService
+from app.quality.validation import empty_response_result
 
 
 class QualityAgent:
+    def __init__(self, service: QualityService | None = None):
+        self.service = service or QualityService()
 
     def run(self, state: RequestState) -> RequestState:
-        print("[QualityAgent] Evaluating response quality...")
-
+        query = state.get("query", "")
         response = state.get("response", "")
-        preview = response[:120].encode("ascii", errors="replace").decode("ascii")
+        provider_name = getattr(self.service.evaluator, "name", "unknown")
+
+        if not response.strip():
+            result = empty_response_result(provider_name)
+        else:
+            result = self.service.evaluate(query, response)
+
+        state["quality_score"] = result.quality_score
+        state["quality_reason"] = result.quality_reason
+        state["quality_relevant"] = result.relevant.decision
+        state["quality_complete"] = result.complete.decision
+        state["quality_escalate"] = result.escalate.decision
+        state["quality_evaluation"] = result.model_dump()
+        state["escalation"] = result.escalation_required
+
         print(
-            f"[QualityAgent] Received response ({len(response)} chars): "
-            f"{preview}"
+            "[QualityAgent] "
+            f"relevant={result.relevant.decision} "
+            f"complete={result.complete.decision} "
+            f"escalate={result.escalate.decision}"
         )
-
-        # Placeholder quality score
-        state["quality_score"] = 0.90
-        state["escalation"] = False
-
+        print(f"[QualityAgent] Score: {result.quality_score}")
         print(
-            f"[QualityAgent] Quality score: "
-            f"{state['quality_score']}"
+            "[QualityAgent] Escalation required: "
+            f"{result.escalation_required}"
         )
-
         return state
